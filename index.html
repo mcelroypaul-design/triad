@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103f40">
+<title>Triad Field — prototype 2</title>
+<style>
+:root{color-scheme:dark;--page:#103335;--shell:#174849;--field:#0c3537;--cream:#f4dfb8;--mint:#a6e6c4;--coral:#ff8c70;--muted:#a7c2b7;--edge:#57837b;--shadow:#0a2f30;--sans:"Trebuchet MS",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:var(--sans);background:var(--page);color:var(--cream)}
+body{display:flex;justify-content:center;align-items:center;min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+button:disabled{cursor:default;opacity:.45}
+.game{width:min(100%,500px);min-height:0;height:min(100dvh,900px);max-height:900px;display:flex;flex-direction:column;gap:12px;padding:18px 22px 16px;background:var(--shell);position:relative;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.mark{width:34px;height:34px;flex-shrink:0}
+h1{font-weight:900;font-size:clamp(26px,7vw,36px);line-height:.9;margin:0;letter-spacing:-1.9px;color:var(--cream);white-space:nowrap}
+.controls{display:flex;gap:7px}
+.icon-btn{display:grid;place-items:center;border:1px solid #82aa9c80;background:#103e3e;color:var(--cream);width:42px;height:42px;border-radius:12px;box-shadow:0 3px 0 #0e3838;padding:8px}
+.icon-btn:active{transform:translateY(2px);box-shadow:none}
+.icon-btn svg{width:23px;height:23px}
+.hud{display:grid;grid-template-columns:.8fr 1.1fr 1.05fr 1.15fr;gap:0;padding:9px 0;border-top:1px solid #85a29755;border-bottom:1px solid #85a29755}
+.stat{min-width:0;padding:0 9px;border-right:1px solid #85a29745}
+.stat:first-child{padding-left:0}.stat:last-child{border-right:none;padding-right:0}
+.stat-label{display:block;font-size:10px;font-weight:bold;color:var(--muted);letter-spacing:.095em;white-space:nowrap}
+.stat-value{font-weight:900;font-size:23px;letter-spacing:-.8px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.enemy-value{color:var(--coral)}.limit{color:var(--muted);font-size:12px;letter-spacing:0}
+.life-row{display:flex;gap:4px;align-items:center;height:28px}
+.life{width:15px;height:14px;fill:var(--cream);stroke:var(--cream);stroke-width:1.6}.life.off{fill:transparent;opacity:.32}
+.play-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.arena{position:relative;isolation:isolate;border:2px solid #e6d3ad;border-radius:9px;background:#0b3537;box-shadow:0 5px 0 #0c3435,0 0 0 5px #0f3b3c;overflow:hidden;max-width:100%;max-height:100%}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;outline:none}
+.overlay{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:#092e30be;padding:15px}
+.overlay[hidden]{display:none}
+.panel{width:100%;max-width:310px;max-height:100%;overflow-y:auto;background:#e9d8af;color:#174546;border:2px solid #0c3032;border-radius:5px 22px 5px 20px;padding:22px 20px;box-shadow:6px 7px 0 #071e20b0;position:relative}
+.panel:before{content:"";display:block;width:43px;height:5px;background:#e57d65;margin-bottom:12px}
+.panel h2{font-size:36px;line-height:.95;margin:0 0 12px;letter-spacing:-1.5px;font-weight:900}
+.panel p{font-size:14px;line-height:1.4;margin:0 0 12px}
+.panel ul{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:9px}
+.panel li{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.35}
+.bullet{width:17px;height:17px;display:grid;place-items:center;border:1.5px solid #174546;border-radius:50%;font-size:11px;font-weight:bold;flex-shrink:0}
+.primary{display:block;width:100%;background:#174546;color:#f8e4be;font-weight:900;font-size:16px;letter-spacing:.045em;padding:13px 10px;border:0;border-radius:5px 14px 5px 14px;box-shadow:0 3px 0 #103233}
+.primary:hover{background:#205b5b}.primary:active{transform:translateY(2px);box-shadow:none}
+.secondary[hidden]{display:none}.secondary{display:block;margin:10px auto 0;color:#204c4e;background:transparent;border:0;text-decoration:underline;font-size:13px;padding:7px 12px}
+.recharge{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.recharge-label{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:.07em;font-weight:bold;color:var(--muted)}
+.recharge-label strong{color:var(--mint);font-size:12px;letter-spacing:.03em}
+.recharge-track{height:12px;border:1px solid #84b3a1a0;border-radius:2px 8px 2px 8px;background:#0f3435;overflow:hidden;padding:2px}
+.recharge-fill{height:100%;width:100%;background:var(--mint);border-radius:1px 5px 1px 5px;transform-origin:left;transition:background .15s}
+.recharge.active .recharge-fill{background:var(--cream)}.recharge.cooling .recharge-label strong{color:var(--cream)}
+.legend{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted);line-height:1.25}
+.legend-item{display:flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--mint);border:1px solid #f4dfb8}.dot.enemy{background:var(--coral);border-color:#ffb29a}
+.legend-hint{font-size:10px;text-align:right}
+dialog{background:#194b4a;color:var(--cream);border:1px solid #a5c6ad;border-radius:9px 24px 9px 24px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 26px);padding:20px;box-shadow:0 12px 45px #00191c88;overscroll-behavior:contain}
+dialog::backdrop{background:#071e20cc}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.settings-head h2{margin:0;font-size:25px;letter-spacing:-.8px}
+.settings-desc{font-size:12px;line-height:1.4;color:var(--muted);margin:0 0 13px}
+.settings-grid{display:grid;gap:12px}
+.setting{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center}
+.setting label{font-size:13px;font-weight:bold}.setting output{font-size:12px;color:var(--mint);font-variant-numeric:tabular-nums}
+.setting input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--mint);margin:0;height:18px}
+.setting select{background:#0d3536;color:var(--cream);border:1px solid var(--edge);padding:6px 5px;border-radius:6px;font-size:12px}
+.setting input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
+.settings-actions{display:flex;gap:8px;margin-top:17px}
+.settings-actions button{border-radius:7px;border:1px solid #8cafa0;background:#0f393a;color:var(--cream);font-size:12px;padding:11px 8px;flex:1;font-weight:bold}
+.settings-actions .save{background:var(--mint);color:#174546;border-color:var(--mint);flex:1.5}
+.settings-actions .reset{flex:.9}
+@media(min-width:560px){.game{border:1px solid #6d91807d;border-radius:18px;box-shadow:0 22px 80px #061f2080;height:min(calc(100dvh - 30px),890px)}}
+@media(max-height:690px){.game{padding:10px 16px 9px;gap:8px}.icon-btn{height:36px;width:36px}.brand{gap:8px}.mark{width:29px;height:29px}h1{font-size:27px}.hud{padding:5px 0}.stat-value{font-size:20px}.panel{padding:15px}.panel h2{font-size:30px}.panel ul{gap:6px;margin-bottom:13px}.panel p{font-size:13px}.panel li{font-size:12px}.legend{font-size:10px}}
+@media(max-width:355px){.game{padding-left:12px;padding-right:12px}.stat{padding:0 6px}.stat-label{font-size:9px}.stat-value{font-size:20px}.legend-hint{display:none}.life{width:13px;height:13px}}
+@media(orientation:landscape) and (max-height:480px){.game{min-height:610px;height:610px;max-height:none}body{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="game" aria-label="Triad Field">
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M19 5 34 31 5 26Z" fill="none" stroke="#a6e6c4" stroke-width="2.6" stroke-linejoin="round"/><circle cx="19" cy="5" r="5" fill="#f4dfb8"/><circle cx="34" cy="31" r="5" fill="#f4dfb8"/><circle cx="5" cy="26" r="5" fill="#f4dfb8"/></svg>
+    <h1>triad<span style="color:#a6e6c4">field</span></h1>
+  </div>
+  <div class="controls">
+    <button class="icon-btn" id="pause" aria-label="Pause game" title="Pause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button class="icon-btn" id="settings" aria-label="Game settings" title="Game settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="#103e3e"/><circle cx="15" cy="12" r="2.4" fill="#103e3e"/><circle cx="10" cy="18" r="2.4" fill="#103e3e"/></svg></button>
+  </div>
+</header>
+<section class="hud" aria-label="Game statistics">
+  <div class="stat"><span class="stat-label">ROUND</span><span id="level" class="stat-value">01</span></div>
+  <div class="stat"><span class="stat-label">SCORE</span><span id="score" class="stat-value">0</span></div>
+  <div class="stat"><span class="stat-label">LIVES</span><div id="lives" class="life-row" aria-label="3 lives"></div></div>
+  <div class="stat"><span class="stat-label">COMPUTER</span><span id="count" class="stat-value enemy-value">4</span><span id="limit" class="limit"> / 20</span></div>
+</section>
+<div class="play-wrap" id="playWrap">
+  <div class="arena" id="arena">
+    <canvas id="field" aria-label="Playing field. Swipe on or near a mint disc to steer it, or swipe anywhere with assisted steering. Tap empty space to attack."></canvas>
+    <div class="overlay" id="overlay">
+      <section class="panel" aria-live="polite">
+        <h2 id="overlayTitle">Think in<br>triangles.</h2>
+        <div id="overlayCopy"><p>Stop the coral discs from multiplying. Trap them before they take over.</p><ul><li><span class="bullet">↑</span><span>Swipe near a mint disc to steer it. With assist on, swipe anywhere to steer the nearest one.</span></li><li><span class="bullet">△</span><span>Tap empty space to activate the triangle.</span></li><li><span class="bullet">+</span><span>Two coral discs collide? A third is born.</span></li></ul></div>
+        <button class="primary" id="overlayAction">START GAME</button>
+        <button class="secondary" id="overlaySecondary" hidden>Restart game</button>
+      </section>
+    </div>
+  </div>
+</div>
+<section id="recharge" class="recharge" aria-label="Triangle recharge">
+  <div class="recharge-label"><span>TRIANGLE ATTACK</span><strong id="rechargeText">READY</strong></div>
+  <div class="recharge-track" role="progressbar" aria-label="Attack charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="chargeMeter"><div class="recharge-fill" id="chargeFill"></div></div>
+</section>
+<footer class="legend"><span class="legend-item"><i class="dot"></i> You</span><span class="legend-item"><i class="dot enemy"></i> Computer</span><span class="legend-hint">Swipe near a disc · tap to trap</span></footer>
+</main>
+
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <div class="settings-head"><h2 id="settingsTitle">Game settings</h2><button id="closeSettings" class="icon-btn" aria-label="Close settings" style="width:34px;height:34px;font-size:19px">×</button></div>
+  <p class="settings-desc">Tune the prototype. Applying changes starts a fresh game.</p>
+  <div class="settings-grid" id="settingsGrid"></div>
+  <div class="settings-actions"><button class="reset" id="defaults">Defaults</button><button id="cancelSettings">Cancel</button><button class="save" id="applySettings">Apply & restart</button></div>
+</dialog>
+
+<script>
+"use strict";
+(() => {
+const $=id=>document.getElementById(id);
+const DEFAULTS={speed:39,radius:12,attack:1.25,recharge:2,start:4,max:20,area:"standard",progression:true,assist:true};
+const AREAS={compact:[320,450],standard:[360,520],large:[410,610]};
+const SPEC=[
+ ["speed","Disc speed",26,120,1,"",v=>v+" px/s"],
+ ["radius","Disc diameter",6,15,.5,"",v=>v*2+" px"],
+ ["attack","Attack duration",.4,3,.05,"",v=>Number(v).toFixed(2).replace(/0$/,"")+" s"],
+ ["recharge","Recharge time",1,8,.25,"",v=>Number(v).toFixed(2).replace(/\.?0+$/,"")+" s"],
+ ["start","Starting computer discs",1,10,1,"",v=>v],
+ ["max","Computer disc limit",5,30,1,"",v=>v]
+];
+let specSettings={...DEFAULTS};
+try{const saved=JSON.parse(localStorage.getItem("triadfield.settings.v2")||"null");if(saved){for(const [k,,min,max] of SPEC)if(Number.isFinite(saved[k]))specSettings[k]=Math.max(min,Math.min(max,saved[k]));if(AREAS[saved.area])specSettings.area=saved.area;if(typeof saved.progression==="boolean")specSettings.progression=saved.progression;if(typeof saved.assist==="boolean")specSettings.assist=saved.assist;}}catch(e){}
+specSettings.start=Math.min(specSettings.start,specSettings.max);
+let cfg={...specSettings};
+let W,H,ctx=$("field").getContext("2d"),canvas=$("field");
+let balls=[],effects=[],contacts=new Map(),idCounter=0,time=0,level=1,score=0,lives=3,mode="intro",attackLeft=0,coolLeft=0,recede=0,gesture=null,previousMode="intro",overlayPrimary=null,overlaySecondary=null,acc=0,last=performance.now(),hudCache="";
+const STEP=1/120,TAU=Math.PI*2;
+const rand=(a,b)=>a+Math.random()*(b-a), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const angle=()=>rand(0,TAU), len=(x,y)=>Math.hypot(x,y), enemies=()=>balls.filter(b=>b.team==="cpu"), players=()=>balls.filter(b=>b.team==="user");
+function rules(){const n=cfg.progression?level-1:0;return {speed:Math.min(180,cfg.speed*(1+.095*n)),start:Math.min(cfg.max, cfg.start+Math.min(n,7)),attack:cfg.attack,recharge:Math.min(12,cfg.recharge+Math.floor(n/3)*.5)}}
+function setArena(){[W,H]=AREAS[cfg.area];const wrap=$("playWrap"),ratio=(wrap.clientHeight-10)/Math.max(1,wrap.clientWidth-10);if(Number.isFinite(ratio)&&ratio>0){H=Math.round(W*clamp(ratio,1.25,1.86))}resize()}
+function resize(){if(!W||!H)return;const wrap=$("playWrap"),a=$("arena");const w=Math.max(0,wrap.clientWidth-10),h=Math.max(0,wrap.clientHeight-10),s=Math.min(w/W,h/H);if(!Number.isFinite(s)||s<=0)return;a.style.width=Math.floor(W*s)+"px";a.style.height=Math.floor(H*s)+"px";const dpr=Math.min(3,devicePixelRatio||1);canvas.width=Math.round(canvas.clientWidth*dpr);canvas.height=Math.round(canvas.clientHeight*dpr);draw()}
+new ResizeObserver(resize).observe($("playWrap"));
+function setDirection(b,a){let s=rules().speed;b.vx=Math.cos(a)*s;b.vy=Math.sin(a)*s}
+function ball(team,x,y,born=false){let b={id:++idCounter,team,x,y,vx:0,vy:0,r:cfg.radius,bornUntil:born?time+.24:0,flash:born?.3:0,steerFlash:0};setDirection(b,angle());return b}
+function randomBall(team){let r=cfg.radius,m=r+9,x,y;for(let i=0;i<200;i++){x=rand(m,W-m);y=rand(m,H-m);if(balls.every(b=>len(b.x-x,b.y-y)>b.r+r+8))break}return ball(team,x,y)}
+function seedRound(){balls=[];effects=[];contacts.clear();time=0;attackLeft=0;coolLeft=0;recede=0;gesture=null;for(let i=0;i<3;i++)balls.push(randomBall("user"));for(let i=0;i<rules().start;i++)balls.push(randomBall("cpu"));updateHud(true)}
+function newGame(start=true){level=1;score=0;lives=3;cfg={...specSettings};setArena();seedRound();if(start)begin();else showIntro()}
+function begin(){mode="playing";gesture=null;$("overlay").hidden=true;acc=0;last=performance.now();updateHud(true)}
+function showOverlay(title,copy,primary,action,secondary,action2){$("overlayTitle").textContent=title;$("overlayCopy").innerHTML=copy;$("overlayAction").textContent=primary;overlayPrimary=action;$("overlaySecondary").hidden=!secondary;if(secondary)$("overlaySecondary").textContent=secondary;overlaySecondary=action2;$("overlay").hidden=false;updateHud(true)}
+function showIntro(){mode="intro";showOverlay("Think in triangles.","<p>Stop the coral discs from multiplying. Trap them before they take over.</p><ul><li><span class='bullet'>↑</span><span>Swipe near a mint disc to steer it. With assist on, swipe anywhere to steer the nearest one.</span></li><li><span class='bullet'>△</span><span>Tap empty space to activate the triangle.</span></li><li><span class='bullet'>+</span><span>Two coral discs collide? A third is born.</span></li></ul>","START GAME",begin)}
+function pauseGame(){if(mode!=="playing")return;mode="paused";gesture=null;showOverlay("Paused","<p>Your discs will be right here when you're ready.</p>","RESUME",begin,"Restart game",()=>newGame(true))}
+function winRound(){mode="won";gesture=null;showOverlay("Field cleared.","<p>Round "+level+" complete!<br>Score: <strong>"+score+"</strong> · Lives remaining: "+lives+"</p><p>The next round begins with "+(cfg.progression?"a tougher challenge.":"the same settings.")+"</p>","NEXT ROUND",()=>{level++;seedRound();begin()},"Restart game",()=>newGame(true))}
+function loseRound(){lives--;gesture=null;if(lives>0){mode="lost";showOverlay("Overrun.","<p>The computer exceeded "+cfg.max+" discs. You lost a life.</p><p><strong>"+lives+" "+(lives===1?"life":"lives")+" remaining.</strong> Retry round "+level+".</p>","TRY AGAIN",()=>{seedRound();begin()},"Restart game",()=>newGame(true))}else{mode="gameover";showOverlay("Game over.","<p>Final score: <strong>"+score+"</strong><br>Reached round "+level+".</p>","PLAY AGAIN",()=>newGame(true))}}
+$("overlayAction").addEventListener("click",()=>overlayPrimary?.());$("overlaySecondary").addEventListener("click",()=>overlaySecondary?.());
+$("pause").addEventListener("click",()=>mode==="paused"?begin():pauseGame());
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&mode==="playing")pauseGame()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("settingsDialog").open){if(mode==="playing")pauseGame();else if(mode==="paused")begin()}});
+function updateHud(force=false){let count=enemies().length,signature=[level,score,lives,count,cfg.max,mode].join("|");if(force||hudCache!==signature){hudCache=signature;$("level").textContent=String(level).padStart(2,"0");$("score").textContent=score.toLocaleString("en-GB");$("count").textContent=count;$("limit").textContent=" / "+cfg.max;$("count").style.color=count>=cfg.max-2?"#ffd1ae":"";$("lives").innerHTML=Array.from({length:3},(_,i)=>'<svg class="life '+(i>=lives?'off':'')+'" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 16 2.5 9Q-1 3 4.7 2 8 1.4 10 5 12 1.4 15.3 2 21 3 17.5 9Z"/></svg>').join("");$("lives").setAttribute("aria-label",lives+" lives remaining");document.querySelector(".legend-hint").textContent=cfg.assist?"Swipe anywhere · tap to trap":"Swipe near a disc · tap to trap";$("pause").disabled=!["playing","paused"].includes(mode);$("pause").setAttribute("aria-label",mode==="paused"?"Resume game":"Pause game");$("pause").innerHTML=mode==="paused"?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m7 4 14 8L7 20Z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg>'}
+let fill=1,label="READY",cls="recharge";
+if(attackLeft>0){fill=attackLeft/rules().attack;label="ACTIVE";cls+=" active"}else if(coolLeft>0){fill=1-coolLeft/rules().recharge;label=coolLeft.toFixed(1)+" s";cls+=" cooling"}
+$("recharge").className=cls;$("chargeFill").style.transform="scaleX("+clamp(fill,0,1)+")";$("rechargeText").textContent=label;$("chargeMeter").setAttribute("aria-valuenow",Math.round(clamp(fill,0,1)*100))}
+function bounceWalls(b){if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)}else if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)}if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy)}else if(b.y>H-b.r){b.y=H-b.r;b.vy=-Math.abs(b.vy)}}
+function collide(){let newborn=[],n=balls.length;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=balls[i],b=balls[j],dx=b.x-a.x,dy=b.y-a.y,d=len(dx,dy),r=a.r+b.r;if(d>=r)continue;const normal=d>.0001?Math.atan2(dy,dx):angle(),nx=Math.cos(normal),ny=Math.sin(normal),over=(r-d)/2+.06;const contactX=(a.x+b.x)/2,contactY=(a.y+b.y)/2;a.x-=nx*over;a.y-=ny*over;b.x+=nx*over;b.y+=ny*over;
+const key=a.id<b.id?a.id+":"+b.id:b.id+":"+a.id;let prev=contacts.get(key)??-10,approach=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny<0;
+if(approach||time-prev>.23){setDirection(a,normal+Math.PI+rand(-1.15,1.15));setDirection(b,normal+rand(-1.15,1.15))}
+if(time-prev>.23){contacts.set(key,time);if(a.team==="cpu"&&b.team==="cpu"&&time>=a.bornUntil&&time>=b.bornUntil){let child=ball("cpu",clamp(contactX,cfg.radius,W-cfg.radius),clamp(contactY,cfg.radius,H-cfg.radius),true);newborn.push(child);effects.push({type:"birth",x:child.x,y:child.y,t:.55,max:.55})}}
+}
+balls.push(...newborn);for(const b of balls)bounceWalls(b);if(contacts.size>100){for(const [k,v] of contacts)if(time-v>2)contacts.delete(k)}}
+function triangle(){const p=players();if(p.length!==3)return null;const cross=(p[1].x-p[0].x)*(p[2].y-p[0].y)-(p[1].y-p[0].y)*(p[2].x-p[0].x);if(Math.abs(cross)<4)return null;return {p,sign:Math.sign(cross)}}
+function edgeInfo(p,b,sign){const dx=b.x-p.x,dy=b.y-p.y,l=len(dx,dy);if(l<.01)return null;return {p,dx,dy,l,ix:-dy/l*sign,iy:dx/l*sign}}
+function evaluateTriangle(){let tr=triangle();if(!tr)return;let edges=tr.p.map((a,i)=>edgeInfo(a,tr.p[(i+1)%3],tr.sign));if(edges.some(e=>!e))return;const survivors=[];for(const b of balls){if(b.team==="user"){survivors.push(b);continue}const ds=edges.map(e=>(b.x-e.p.x)*e.ix+(b.y-e.p.y)*e.iy);
+if(ds.every(d=>d>b.r+.02)){score+=100;effects.push({type:"destroy",x:b.x,y:b.y,t:.55,max:.55});continue}
+// A disc that overlaps the triangle from the outside is reflected outwards.
+// Closest-point geometry includes the triangle's corners.
+if(ds.some(d=>d<0)){let best=null;for(let i=0;i<3;i++){const e=edges[i];if(ds[i]>=0)continue;const u=clamp(((b.x-e.p.x)*e.dx+(b.y-e.p.y)*e.dy)/(e.l*e.l),0,1),qx=e.p.x+u*e.dx,qy=e.p.y+u*e.dy;const dx=b.x-qx,dy=b.y-qy,d=len(dx,dy);if(d<b.r&&(!best||d<best.d)){let nx=d>.001?dx/d:-e.ix,ny=d>.001?dy/d:-e.iy;best={d,qx,qy,nx,ny}}}
+if(best){const {qx,qy,nx,ny}=best;b.x=qx+nx*(b.r+.08);b.y=qy+ny*(b.r+.08);const dot=b.vx*nx+b.vy*ny;if(dot<0)setDirection(b,Math.atan2(b.vy-2*dot*ny,b.vx-2*dot*nx));bounceWalls(b)}
+}
+survivors.push(b)}balls=survivors}
+function trigger(){if(mode!=="playing"||attackLeft>0||coolLeft>0)return false;attackLeft=rules().attack;recede=0;evaluateTriangle();if(enemies().length===0)winRound();updateHud(true);return true}
+function step(dt){if(mode!=="playing")return;time+=dt;for(const b of balls){b.x+=b.vx*dt;b.y+=b.vy*dt;b.flash=Math.max(0,b.flash-dt);b.steerFlash=Math.max(0,b.steerFlash-dt);bounceWalls(b)}
+if(attackLeft>0)evaluateTriangle();collide();if(enemies().length>cfg.max){loseRound();return}if(attackLeft>0){evaluateTriangle();attackLeft=Math.max(0,attackLeft-dt);if(attackLeft<=1e-8){attackLeft=0;coolLeft=rules().recharge;recede=.24}}
+else if(coolLeft>0){coolLeft=Math.max(0,coolLeft-dt);if(coolLeft<1e-8)coolLeft=0}
+recede=Math.max(0,recede-dt);for(const e of effects)e.t-=dt;effects=effects.filter(e=>e.t>0);
+const n=enemies().length;if(n===0)winRound();else if(n>cfg.max)loseRound()}
+function coords(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function hit(p,slop=0){return balls.filter(b=>len(b.x-p.x,b.y-p.y)<=b.r+slop).sort((a,b)=>len(a.x-p.x,a.y-p.y)-len(b.x-p.x,b.y-p.y))[0]}
+// Use visible discs for tap/attack hit testing, and a separate, much larger capture area for swipes.
+// The radius is specified in CSS pixels, so touch remains forgiving even on smaller screens.
+function pickSteerTarget(p,pointerType,exact){
+  if(exact?.team==="user")return {b:exact,near:true};
+  const rect=canvas.getBoundingClientRect(),sx=rect.width/W,sy=rect.height/H;
+  let best=null,d=Infinity;
+  for(const b of players()){
+    const distance=Math.hypot((b.x-p.x)*sx,(b.y-p.y)*sy);
+    if(distance<d){best=b;d=distance}
+  }
+  if(!best)return {b:null,near:false};
+  const capture=Math.max(pointerType==="touch"?30:24,best.r*Math.min(sx,sy)+12);
+  return {b:d<=capture||cfg.assist?best:null,near:d<=capture};
+}
+canvas.addEventListener("pointerdown",e=>{
+  if(mode!=="playing"||gesture||e.button>0)return;
+  e.preventDefault();
+  const p=coords(e),exact=hit(p),target=pickSteerTarget(p,e.pointerType,exact);
+  gesture={id:e.pointerId,start:p,clientX:e.clientX,clientY:e.clientY,b:target.b,near:target.near,startedOnDisc:!!exact,moved:false,threshold:e.pointerType==="touch"?6:4};
+  canvas.setPointerCapture(e.pointerId);
+});
+function steer(e){
+  if(!gesture||gesture.id!==e.pointerId)return;
+  const g=gesture,p=coords(e),dx=p.x-g.start.x,dy=p.y-g.start.y;
+  if(Math.hypot(e.clientX-g.clientX,e.clientY-g.clientY)>=g.threshold){
+    g.moved=true;
+    if(g.b&&balls.includes(g.b)){
+      setDirection(g.b,Math.atan2(dy,dx));
+      g.b.steerFlash=.48;
+    }
+  }
+}
+canvas.addEventListener("pointermove",e=>{if(mode==="playing")steer(e)});
+canvas.addEventListener("pointerup",e=>{
+  if(!gesture||gesture.id!==e.pointerId)return;
+  steer(e);
+  const g=gesture;
+  gesture=null;
+  // Empty-space taps still attack, even when inside a generous swipe capture zone.
+  if(mode==="playing"&&!g.moved&&!g.startedOnDisc&&!hit(coords(e)))trigger();
+});
+function cancelPointer(e){if(gesture?.id===e.pointerId)gesture=null}
+canvas.addEventListener("pointercancel",cancelPointer);
+canvas.addEventListener("lostpointercapture",cancelPointer);
+function path(points){ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath()}
+function draw(){if(!canvas.width||!W)return;ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle="#103b3e";ctx.fillRect(0,0,W,H);
+// Mid-century technical illustration: fine grid, asymmetric registration marks and quiet corner arcs.
+ctx.lineWidth=.55;ctx.strokeStyle="#47767357";ctx.beginPath();for(let x=0;x<W;x+=26){ctx.moveTo(x,0);ctx.lineTo(x,H)}for(let y=0;y<H;y+=26){ctx.moveTo(0,y);ctx.lineTo(W,y)}ctx.stroke();
+ctx.strokeStyle="#7ba99b23";ctx.lineWidth=1;ctx.beginPath();ctx.arc(W*.13,H*.1,W*.26,.0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(W*.87,H*.9,W*.24,0,TAU);ctx.stroke();
+ctx.strokeStyle="#a7c3ae4f";ctx.lineWidth=1.1;for(const [x,y,sx,sy] of [[7,7,1,1],[W-7,7,-1,1],[7,H-7,1,-1],[W-7,H-7,-1,-1]]){ctx.beginPath();ctx.moveTo(x+sx*15,y);ctx.lineTo(x,y);ctx.lineTo(x,y+sy*15);ctx.stroke()}
+const p=players();if(p.length===3&&(attackLeft>0||recede>0)){const c={x:(p[0].x+p[1].x+p[2].x)/3,y:(p[0].y+p[1].y+p[2].y)/3};const scale=attackLeft>0?1:recede/.24,q=p.map(b=>({x:c.x+(b.x-c.x)*scale,y:c.y+(b.y-c.y)*scale}));ctx.save();ctx.globalAlpha=scale;path(q);ctx.fillStyle="#a6e6c42a";ctx.fill();ctx.strokeStyle="#f4dfb8";ctx.lineWidth=3;ctx.lineJoin="round";ctx.stroke();ctx.strokeStyle="#a6e6c4";ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+for(const b of balls){const user=b.team==="user",r=b.r,a=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(a);
+ctx.beginPath();ctx.moveTo(-r-7,0);ctx.lineTo(-r-1,-r*.42);ctx.lineTo(-r-1,r*.42);ctx.closePath();ctx.fillStyle=user?"#a6e6c46d":"#ff8c7061";ctx.fill();
+ctx.beginPath();ctx.arc(1.5,2.1,r,0,TAU);ctx.fillStyle="#071f208c";ctx.fill();ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=user?"#a6e6c4":"#ff8c70";ctx.fill();ctx.strokeStyle=user?"#edf2c7":"#ffc4a0";ctx.lineWidth=1.1;ctx.stroke();
+ctx.beginPath();ctx.arc(r*.27,-r*.23,r*.24,0,TAU);ctx.fillStyle=user?"#f2f4cf":"#ffd8b0";ctx.fill();
+if(user){ctx.strokeStyle="#36685b";ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(-r*.45,-r*.34);ctx.lineTo(-r*.45,r*.34);ctx.stroke()}
+if(b.flash>0){ctx.strokeStyle=user?"#f4dfb8":"#ffbc92";ctx.globalAlpha=clamp(b.flash/.3,0,1);ctx.lineWidth=1.25;ctx.beginPath();ctx.arc(0,0,r+3,0,TAU);ctx.stroke()}ctx.restore()}
+ // Draw selected/steered discs over the other discs, so the target and heading remain visible.
+ for(const b of players()){
+   const selected=gesture?.b===b,steering=selected&&gesture.moved,preview=selected;
+   if(!preview&&b.steerFlash<=0)continue;
+   const alpha=preview?1:clamp(b.steerFlash/.48,0,1),dir=Math.atan2(b.vy,b.vx);
+   ctx.save();ctx.translate(b.x,b.y);ctx.rotate(dir);ctx.globalAlpha=alpha;
+   ctx.strokeStyle="#f4dfb8";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,b.r+5,0,TAU);ctx.stroke();
+   ctx.strokeStyle="#a6e6c4";ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(0,0,b.r+13,0,TAU);ctx.stroke();ctx.setLineDash([]);
+   if(steering||b.steerFlash>0){
+     ctx.strokeStyle="#f4dfb8";ctx.lineWidth=2.5;ctx.lineCap="round";ctx.lineJoin="round";
+     const tail=b.r+17,tip=b.r+39;
+     ctx.beginPath();ctx.moveTo(tail,0);ctx.lineTo(tip,0);ctx.moveTo(tip-8,-6);ctx.lineTo(tip,0);ctx.lineTo(tip-8,6);ctx.stroke();
+   }
+   ctx.restore();
+ }
+for(const e of effects){const q=1-e.t/e.max;ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=1-q;ctx.strokeStyle=e.type==="birth"?"#ffab88":"#e6eabb";ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(0,0,7+q*23,0,TAU);ctx.stroke();if(e.type==="destroy"){for(let i=0;i<5;i++){ctx.rotate(TAU/5);ctx.beginPath();ctx.moveTo(10+q*9,0);ctx.lineTo(15+q*16,0);ctx.stroke()}ctx.fillStyle="#f4dfb8";ctx.font="bold 11px Trebuchet MS, sans-serif";ctx.textAlign="center";ctx.fillText("+100",0,-15-q*15)}ctx.restore()}}
+function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(mode==="playing"){acc+=dt;while(acc>=STEP&&mode==="playing"){step(STEP);acc-=STEP}updateHud()}else acc=0;draw();requestAnimationFrame(frame)}
+function buildSettings(values){const grid=$("settingsGrid");grid.innerHTML="";for(const [key,label,min,max,step,,format] of SPEC){let container=document.createElement("div");container.className="setting";const val=values[key];container.innerHTML='<label for="s_'+key+'">'+label+'</label><output id="o_'+key+'">'+format(val)+'</output><input type="range" id="s_'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">';grid.appendChild(container);$("s_"+key).addEventListener("input",()=>{let v=Number($("s_"+key).value);$("o_"+key).textContent=format(v);if(key==="start"&&v>Number($("s_max").value)){$("s_max").value=v;$("o_max").textContent=v}if(key==="max"&&v<Number($("s_start").value)){$("s_start").value=v;$("o_start").textContent=v}})}
+const a=document.createElement("div");a.className="setting";a.innerHTML='<label for="s_area">Playing area size</label><select id="s_area"><option value="compact">Compact</option><option value="standard">Standard</option><option value="large">Large</option></select>';grid.appendChild(a);$("s_area").value=values.area;
+const p=document.createElement("div");p.className="setting";p.innerHTML='<label for="s_progression">Increase difficulty each round</label><input type="checkbox" id="s_progression">';grid.appendChild(p);$("s_progression").checked=values.progression;
+const assist=document.createElement("div");assist.className="setting";assist.innerHTML='<label for="s_assist">Assisted steering <small style="font-weight:normal;color:var(--muted);display:block;margin-top:3px">Swipe anywhere to steer the nearest mint disc</small></label><input type="checkbox" id="s_assist">';grid.appendChild(assist);$("s_assist").checked=values.assist}
+function openSettings(){previousMode=mode;if(mode==="playing"){mode="settings";gesture=null}buildSettings(specSettings);$("settingsDialog").showModal()}
+function finishSettings(){if($("settingsDialog").open)$("settingsDialog").close();if(mode==="settings"){mode=previousMode;last=performance.now();acc=0}}
+$("settings").addEventListener("click",openSettings);$("closeSettings").addEventListener("click",finishSettings);$("cancelSettings").addEventListener("click",finishSettings);$("settingsDialog").addEventListener("cancel",e=>{e.preventDefault();finishSettings()});$("defaults").addEventListener("click",()=>buildSettings(DEFAULTS));
+$("applySettings").addEventListener("click",()=>{let v={};for(const [key] of SPEC)v[key]=Number($("s_"+key).value);v.area=$("s_area").value;v.progression=$("s_progression").checked;v.assist=$("s_assist").checked;v.start=Math.min(v.start,v.max);specSettings=v;try{localStorage.setItem("triadfield.settings.v2",JSON.stringify(v))}catch(e){}$("settingsDialog").close();newGame(true)});
+newGame(false);requestAnimationFrame(frame);
+// Deterministic browser-test access only when explicitly enabled in the URL.
+if(new URLSearchParams(location.search).has("test"))window.__triadTest={get state(){return {W,H,balls:balls.map(b=>({...b})),time,level,score,lives,mode,attackLeft,coolLeft,cfg:{...cfg},rules:rules(),selectedId:gesture?.b?.id??null}},begin,trigger,step,seedRound,setBalls(list){balls=list.map(d=>{const b=ball(d.team,d.x,d.y);if(d.angle!==undefined)setDirection(b,d.angle);return b});contacts.clear();effects=[];updateHud(true)},setMode(m){mode=m},setAttack(a,c=0){attackLeft=a;coolLeft=c},setLevel(n){level=n},get canvas(){return canvas}};
+})();
+</script>
+</body>
+</html>
